@@ -168,6 +168,31 @@ func TestSend_AcceptsCommonVersionShapes(t *testing.T) {
 	}
 }
 
+func TestSend_StripsBuildMetadata(t *testing.T) {
+	resetState(t)
+	srv := newCaptureServer(t, http.StatusNoContent)
+
+	Send("tool", "v1.18.78+dirty")
+	Send("tool", "2.0.1+meta.7")
+	Wait(2 * time.Second)
+
+	if srv.Hits() != 2 {
+		t.Fatalf("expected 2 hits, got %d", srv.Hits())
+	}
+
+	srv.mu.Lock()
+	defer srv.mu.Unlock()
+	got := make(map[string]struct{}, len(srv.requests))
+	for _, req := range srv.requests {
+		got[req.Version] = struct{}{}
+	}
+	for _, want := range []string{"1.18.78", "2.0.1"} {
+		if _, ok := got[want]; !ok {
+			t.Fatalf("missing %q in wire versions %v", want, got)
+		}
+	}
+}
+
 func TestSend_RejectsNonSemverJunk(t *testing.T) {
 	resetState(t)
 	srv := newCaptureServer(t, http.StatusNoContent)

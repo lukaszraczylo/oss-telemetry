@@ -262,9 +262,14 @@ func validVersion(v string) bool {
 // version matches the form stored server-side by the version refresher cron
 // (which also strips the leading v from release tags). Callers may pass
 // either "v1.2.3" or "1.2.3" — only the unprefixed form is transmitted.
+// Build metadata such as the "+dirty" that Go VCS stamping adds is dropped
+// too, because no release tag carries it.
 func normalizeVersion(v string) string {
 	if len(v) > 0 && (v[0] == 'v' || v[0] == 'V') {
-		return v[1:]
+		v = v[1:]
+	}
+	if i := strings.IndexByte(v, '+'); i >= 0 {
+		v = v[:i]
 	}
 	return v
 }
